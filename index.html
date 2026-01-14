@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>TSMC 學習系統 v5.3</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TSMC英文">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --main-pink: #D48E9B;
+            --dark-pink: #B56D7B;
+            --soft-pink: #EAD7DA;
+            --bg-neutral: #F2E9EB;
+            --text-main: #4A3F41;
+            --text-muted: #7D6F72;
+            --border-line: #D1C0C3;
+            --correct-green: #66BB6A;
+            --wrong-red: #EF5350;
+        }
+
+        body {
+            font-family: 'Quicksand', 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-neutral);
+            margin: 0; 
+            color: var(--text-main);
+            overflow-x: hidden; 
+            -webkit-tap-highlight-color: transparent;
+            /* iOS 體驗優化：防止長按選取文字 */
+            -webkit-user-select: none;
+            user-select: none;
+            /* 適配 iOS 底部橫條與上方狀態列 */
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        .page { 
+            display: none; 
+            padding: 25px; 
+            max-width: 500px; 
+            margin: 0 auto; 
+            min-height: 100vh; 
+            flex-direction: column; 
+            box-sizing: border-box; 
+        }
+        .page.active { display: flex; }
+
+        h2 { text-align: center; color: var(--dark-pink); letter-spacing: 2px; margin-bottom: 30px; font-size: 1.8rem; }
+        
+        .btn {
+            background: var(--soft-pink); border: 2px solid var(--main-pink);
+            padding: 22px; border-radius: 18px; margin-bottom: 18px;
+            font-size: 1.25rem; color: var(--text-main); cursor: pointer;
+            text-align: center; transition: 0.2s; font-weight: 700;
+        }
+        .btn:active { background: var(--main-pink); transform: scale(0.95); color: white; }
+
+        .opt-btn {
+            background: white; border: 2px solid var(--border-line);
+            padding: 20px; border-radius: 15px; margin-bottom: 15px;
+            font-size: 1.2rem; text-align: center; position: relative; cursor: pointer;
+            transition: all 0.3s;
+        }
+        .opt-btn.correct { background-color: var(--correct-green) !important; color: white !important; border-color: #43A047 !important; }
+        .opt-btn.wrong { background-color: var(--wrong-red) !important; color: white !important; border-color: #D32F2F !important; }
+        
+        .opt-trans { font-size: 0.9rem; display: block; opacity: 0.9; margin-top: 5px; font-weight: normal; color: inherit; }
+
+        .input-box {
+            width: 100%; padding: 20px; font-size: 1.5rem; border-radius: 15px;
+            border: 2px solid var(--border-line); text-align: center;
+            margin-bottom: 20px; box-sizing: border-box; outline: none;
+            font-family: 'Quicksand', sans-serif;
+            /* 允許輸入框可以被選取與輸入 */
+            -webkit-user-select: text;
+        }
+        .input-box:focus { border-color: var(--main-pink); }
+
+        .flashcard-container { perspective: 1000px; width: 100%; height: 350px; }
+        .flashcard { width: 100%; height: 100%; position: relative; transition: transform 0.6s; transform-style: preserve-3d; }
+        .flashcard.flipped { transform: rotateY(180deg); }
+        .card-face {
+            position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            background: white; border-radius: 30px; border: 2px solid var(--border-line);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.06);
+        }
+        .card-back { transform: rotateY(180deg); background: var(--soft-pink); border: 3px dashed var(--main-pink); }
+        .card-word { font-size: 2.2rem; font-weight: 700; text-align: center; padding: 0 20px; word-break: break-word; }
+        .speaker-btn { font-size: 1.5rem; margin-top: 15px; cursor: pointer; background: #fff; border: 1px solid #ddd; border-radius: 50%; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; }
+
+        .menu-subtitle { text-align: center; color: var(--text-muted); font-size: 1rem; margin-bottom: 40px; letter-spacing: 4px; font-weight: 700; }
+        .nav-back { color: var(--dark-pink); cursor: pointer; margin-bottom: 20px; display: inline-block; font-weight: 700; font-size: 1.1rem; }
+        
+        .word-list-item { background: white; padding: 15px; border-radius: 15px; margin-bottom: 12px; border: 1px solid var(--border-line); display: flex; justify-content: space-between; align-items: center; }
+        
+        .history-item { background: white; padding: 15px; border-radius: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border-line); }
+        .score-badge { background: var(--main-pink); color: white; padding: 4px 12px; border-radius: 20px; font-weight: bold; }
+
+        .wrong-ans-hint { color: var(--wrong-red); font-weight: 700; font-size: 1.2rem; margin-top: 10px; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <div id="page-menu" class="page active">
+        <h2 style="margin-top: 40px;">TSMC VOCAB</h2>
+        <div class="menu-subtitle">LEARNING SYSTEM v5.3</div>
+        <div class="btn" onclick="vibrate(); showPage('page-practice-groups')">練習 (Flashcards)</div>
+        <div class="btn" onclick="vibrate(); showPage('page-quiz-type')">開始測驗 (25題)</div>
+        <div class="btn" onclick="vibrate(); showReview()">重點複習 (錯題本)</div>
+        <div class="btn" onclick="vibrate(); showHistory()">歷程紀錄 (Scores)</div>
+        <div class="btn" onclick="vibrate(); showAllWords()">所有單字 (288)</div>
+    </div>
+
+    <div id="page-quiz-type" class="page">
+        <div class="nav-back" onclick="showPage('page-menu')">❮ 返回</div>
+        <h2 style="margin-top:40px;">選擇測驗模式</h2>
+        <div class="btn" onclick="startQuiz('choice')">選擇題模式<br><small>雙向混合</small></div>
+        <div class="btn" onclick="startQuiz('input')">填答題模式<br><small>拼字挑戰</small></div>
+    </div>
+
+    <div id="page-quiz" class="page" onclick="checkIfGoToNext()">
+        <div class="nav-back" onclick="confirmExitQuiz()">❮ 放棄測驗</div>
+        <div id="quiz-progress" class="menu-subtitle">1 / 25</div>
+        <div id="quiz-q-box" style="background:white; padding:40px 20px; border-radius:25px; text-align:center; margin-bottom:25px; border:2px solid var(--border-line); position: relative;">
+            <div id="qz-q-text" style="font-size:2.2rem; font-weight:700; word-break: break-word;">Word</div>
+            <div id="qz-pos" style="color:var(--dark-pink); margin-top:10px; font-size:1.2rem; font-weight:700;"></div>
+            <div id="qz-audio-btn" style="display:none; margin-top:10px; cursor:pointer; font-size:1.5rem;">🔊</div>
+        </div>
+        <div id="quiz-content-area"></div>
+        <div id="quiz-feedback" class="wrong-ans-hint"></div>
+    </div>
+
+    <div id="page-practice-groups" class="page"><div class="nav-back" onclick="showPage('page-menu')">❮ 返回</div><div id="group-list"></div></div>
+    
+    <div id="page-flashcard" class="page">
+        <div class="nav-back" onclick="showPage('page-practice-groups')">❮ 結束</div>
+        <div id="practice-progress" class="menu-subtitle"></div>
+        <div class="flashcard-container" onclick="flipCard()">
+            <div id="main-card" class="flashcard">
+                <div class="card-face card-front">
+                    <div id="fc-en" class="card-word"></div>
+                    <div class="speaker-btn" onclick="event.stopPropagation(); speakCurrentWord()">🔊</div>
+                </div>
+                <div class="card-face card-back">
+                    <div id="fc-zh" class="card-word"></div>
+                    <div id="fc-pos"></div>
+                </div>
+            </div>
+        </div>
+        <div style="display:flex; gap:15px; margin-top:40px;">
+            <div class="btn" style="flex:1" onclick="prevCard()">PREV</div>
+            <div class="btn" style="flex:1" onclick="nextCard()">NEXT</div>
+        </div>
+    </div>
+
+    <div id="page-review" class="page"><div class="nav-back" onclick="showPage('page-menu')">❮ 返回</div><h2>重點複習</h2><div id="review-list"></div></div>
+    
+    <div id="page-history" class="page">
+        <div class="nav-back" onclick="showPage('page-menu')">❮ 返回</div>
+        <h2>測驗歷程</h2>
+        <div id="history-list"></div>
+        <div class="btn" style="background:#eee; border-color:#ccc; margin-top:20px; font-size:1rem;" onclick="clearHistory()">清空紀錄</div>
+    </div>
+
+    <div id="page-all-words" class="page">
+        <div class="nav-back" onclick="showPage('page-menu')">❮ 返回</div>
+        <input type="text" id="search-input" class="input-box" style="font-size:1rem; padding:15px;" placeholder="搜尋單字或中文..." oninput="filterWords()">
+        <div id="all-words-list"></div>
+    </div>
+
+    <script>
+        // 單字清單與邏輯維持原樣 (288 個單字完整保留)
+        const vocabList = [
+            {en:"ability",zh:"能力",pos:"n."}, {en:"abnormal",zh:"異常的",pos:"a."}, {en:"abort",zh:"中止",pos:"v."}, {en:"absence",zh:"缺席",pos:"n."}, {en:"acid",zh:"酸",pos:"n."}, {en:"active",zh:"主動的",pos:"a."}, {en:"actual",zh:"真實的",pos:"a."}, {en:"add",zh:"增加",pos:"v."}, {en:"adjust",zh:"調整",pos:"v."}, {en:"AI",zh:"人工智慧",pos:"n."}, {en:"air shower",zh:"潔淨通道",pos:"n."}, {en:"alarm",zh:"警報",pos:"n."}, {en:"alert",zh:"警報",pos:"n."}, {en:"align",zh:"對焦",pos:"v."}, {en:"annually",zh:"每年的",pos:"a."}, {en:"area",zh:"區域",pos:"n."}, {en:"attach",zh:"附上",pos:"v."}, {en:"audit",zh:"稽核/查核",pos:"v."}, {en:"automatic",zh:"自動的",pos:"a."}, {en:"automotive",zh:"汽車的",pos:"a."},
+            {en:"available",zh:"可使用的",pos:"a."}, {en:"average",zh:"平均",pos:"n."}, {en:"backup",zh:"支援",pos:"n."}, {en:"bank",zh:"銀行/暫存",pos:"n./v."}, {en:"basic",zh:"基礎的",pos:"a."}, {en:"beam",zh:"光束",pos:"n."}, {en:"benchmark",zh:"標竿學習",pos:"n."}, {en:"bottle",zh:"瓶子",pos:"n."}, {en:"bottom",zh:"底部",pos:"n."}, {en:"broken",zh:"破掉的",pos:"a."}, {en:"cancel",zh:"取消",pos:"v."}, {en:"card",zh:"卡片",pos:"n."}, {en:"cart",zh:"手推車",pos:"n."}, {en:"cassette",zh:"晶片專用盒",pos:"n."}, {en:"center",zh:"中心",pos:"n."}, {en:"certify",zh:"證實/認證",pos:"v."}, {en:"change",zh:"更換",pos:"v."}, {en:"chart",zh:"圖表",pos:"n."}, {en:"check",zh:"檢查",pos:"v."}, {en:"chemical",zh:"化學/化學品",pos:"n."},
+            {en:"chip",zh:"晶片",pos:"n."}, {en:"choose",zh:"挑選",pos:"v."}, {en:"clean",zh:"清潔",pos:"v."}, {en:"clean chamber",zh:"潔淨室",pos:"n."}, {en:"clear",zh:"清除",pos:"v."}, {en:"collect",zh:"蒐集",pos:"v."}, {en:"color",zh:"顏色",pos:"n."}, {en:"comment",zh:"評論",pos:"n."}, {en:"company",zh:"公司",pos:"n."}, {en:"complete",zh:"完成",pos:"v."}, {en:"computer",zh:"電腦",pos:"n."}, {en:"concern",zh:"擔憂",pos:"v."}, {en:"confidential",zh:"機密的",pos:"a."}, {en:"confirm",zh:"確認",pos:"v."}, {en:"contamination",zh:"污染",pos:"n."}, {en:"continue",zh:"繼續",pos:"v."}, {en:"control",zh:"控制",pos:"n."}, {en:"copy",zh:"拷貝",pos:"n."}, {en:"count",zh:"計算",pos:"v."}, {en:"customer",zh:"客戶",pos:"n."},
+            {en:"cycle",zh:"週期",pos:"n."}, {en:"cycle time",zh:"生產週期",pos:"n."}, {en:"daily",zh:"每日的",pos:"a."}, {en:"data",zh:"資料",pos:"n."}, {en:"date",zh:"日期",pos:"n."}, {en:"decline",zh:"減少",pos:"v."}, {en:"defect",zh:"缺陷",pos:"n."}, {en:"delay",zh:"延遲",pos:"v."}, {en:"delete",zh:"刪除",pos:"v."}, {en:"diffusion",zh:"擴散製程",pos:"n."}, {en:"document",zh:"文件",pos:"n."}, {en:"dry",zh:"乾的",pos:"a."}, {en:"emergency",zh:"緊急情況",pos:"n."}, {en:"emergency stop",zh:"緊急停止",pos:"n."}, {en:"engineer",zh:"工程師",pos:"n."}, {en:"enhance",zh:"增進",pos:"v."}, {en:"enter",zh:"進入",pos:"v."}, {en:"environment",zh:"環境",pos:"n."}, {en:"equipment",zh:"設備",pos:"n."}, {en:"error",zh:"錯誤",pos:"n."},
+            {en:"etching",zh:"蝕刻製程",pos:"n."}, {en:"EUV",zh:"極紫外光",pos:"n."}, {en:"event",zh:"事件",pos:"n."}, {en:"execute",zh:"執行",pos:"v."}, {en:"exit",zh:"退出",pos:"n."}, {en:"fault",zh:"錯誤",pos:"n."}, {en:"find",zh:"發現",pos:"v."}, {en:"floor",zh:"地板",pos:"n."}, {en:"focus",zh:"焦點",pos:"n."}, {en:"follow",zh:"照做/跟隨",pos:"v."}, {en:"freeze",zh:"凍結",pos:"v."}, {en:"full",zh:"滿的",pos:"a."}, {en:"function",zh:"功能",pos:"n."}, {en:"gas",zh:"氣體",pos:"n."}, {en:"glass",zh:"玻璃/鏡片",pos:"n."}, {en:"gloves",zh:"手套",pos:"n."}, {en:"grade",zh:"等級",pos:"n."}, {en:"green",zh:"綠色",pos:"n."}, {en:"group",zh:"群組",pos:"n."}, {en:"handle",zh:"處理",pos:"v."},
+            {en:"hard-disk",zh:"硬盤",pos:"n."}, {en:"heavy",zh:"重的",pos:"a."}, {en:"helmet",zh:"安全帽",pos:"n."}, {en:"help",zh:"幫助",pos:"v."}, {en:"hold",zh:"暫停",pos:"v."}, {en:"hole",zh:"孔/洞",pos:"n."}, {en:"hot",zh:"熱的",pos:"a."}, {en:"impact",zh:"影響",pos:"n."}, {en:"improve",zh:"改善",pos:"v."}, {en:"inform",zh:"通知",pos:"v."}, {en:"information",zh:"資訊",pos:"n."}, {en:"inhibition",zh:"禁止禁用",pos:"n."}, {en:"input",zh:"輸入",pos:"n."}, {en:"inspect",zh:"檢查",pos:"v."}, {en:"inspection",zh:"檢驗",pos:"n."}, {en:"instruction",zh:"指令",pos:"n."}, {en:"internet",zh:"網際網路",pos:"n."}, {en:"interview",zh:"面試",pos:"n."}, {en:"issue",zh:"發行/議題",pos:"v./n."}, {en:"job",zh:"工作",pos:"n."},
+            {en:"keep",zh:"保持",pos:"v."}, {en:"keyboard",zh:"鍵盤",pos:"n."}, {en:"label",zh:"標籤",pos:"n."}, {en:"laboratory",zh:"實驗室",pos:"n."}, {en:"leader",zh:"組長",pos:"n."}, {en:"learn",zh:"學習",pos:"v."}, {en:"level",zh:"程度",pos:"n."}, {en:"lift",zh:"抬起/舉起",pos:"v."}, {en:"light",zh:"光",pos:"n."}, {en:"line",zh:"直線",pos:"n."}, {en:"link",zh:"連結",pos:"n."}, {en:"liquid",zh:"液體",pos:"n."}, {en:"list",zh:"清單",pos:"n."}, {en:"lithography",zh:"黃光/微影製程",pos:"n."}, {en:"load",zh:"上貨/裝載",pos:"v."}, {en:"loading",zh:"負荷",pos:"n."}, {en:"lobby",zh:"大廳",pos:"n."}, {en:"location",zh:"位置",pos:"n."}, {en:"lock",zh:"鎖住",pos:"v."}, {en:"log sheet",zh:"工作紀錄",pos:"n."},
+            {en:"lose",zh:"遺失",pos:"v."}, {en:"lot",zh:"批貨",pos:"n."}, {en:"machine",zh:"機器",pos:"n."}, {en:"maintain",zh:"維護",pos:"v."}, {en:"manual",zh:"手動的",pos:"a."}, {en:"manufacture",zh:"製造",pos:"v."}, {en:"mark",zh:"記號",pos:"n."}, {en:"mask",zh:"光罩/口罩",pos:"n."}, {en:"material",zh:"原料",pos:"n."}, {en:"measure",zh:"量測",pos:"v."}, {en:"mechanical",zh:"機械的",pos:"a."}, {en:"merge",zh:"合併",pos:"v."}, {en:"message",zh:"訊息",pos:"n."}, {en:"metal",zh:"金屬",pos:"n."}, {en:"miss-operation",zh:"錯誤動作",pos:"n."}, {en:"monitor",zh:"監視器/測機",pos:"n."}, {en:"monthly",zh:"每月的",pos:"a."}, {en:"more",zh:"更多的",pos:"a."}, {en:"move",zh:"移動/產出",pos:"v./n."}, {en:"new",zh:"新的",pos:"a."},
+            {en:"normal",zh:"正常的",pos:"a."}, {en:"note",zh:"註解",pos:"n."}, {en:"notice",zh:"通知",pos:"n."}, {en:"number",zh:"號碼",pos:"n."}, {en:"office",zh:"辦公室",pos:"n."}, {en:"off-line",zh:"離線的",pos:"a."}, {en:"on time",zh:"準時",pos:"ph."}, {en:"on-line",zh:"在線的",pos:"a."}, {en:"operation",zh:"操作",pos:"n."}, {en:"output",zh:"輸出",pos:"n."}, {en:"oven",zh:"烤箱",pos:"n."}, {en:"over time",zh:"加班",pos:"ph."}, {en:"page",zh:"頁數",pos:"n."}, {en:"paper",zh:"紙張",pos:"n."}, {en:"parameter",zh:"參數",pos:"n."}, {en:"part",zh:"零件",pos:"n."}, {en:"particle",zh:"微粒",pos:"n."}, {en:"pass",zh:"合格",pos:"v."}, {en:"password",zh:"密碼",pos:"n."}, {en:"perfect",zh:"完美的",pos:"a."},
+            {en:"personal",zh:"個人的",pos:"a."}, {en:"phase",zh:"階段",pos:"n."}, {en:"photo",zh:"相片",pos:"n."}, {en:"plan",zh:"計劃",pos:"n."}, {en:"plus",zh:"加上",pos:"prep."}, {en:"pod",zh:"晶片傳送盒",pos:"n."}, {en:"point",zh:"點",pos:"n."}, {en:"position",zh:"位置",pos:"n."}, {en:"positive",zh:"正向的",pos:"a."}, {en:"postpone",zh:"延期",pos:"v."}, {en:"power",zh:"力量",pos:"n."}, {en:"practice",zh:"練習",pos:"v."}, {en:"prepare",zh:"準備",pos:"v."}, {en:"press",zh:"按下",pos:"v."}, {en:"pressure",zh:"壓力",pos:"n."}, {en:"preview",zh:"預覽",pos:"n."}, {en:"price",zh:"價格",pos:"n."}, {en:"print",zh:"列印",pos:"v."}, {en:"priority",zh:"優先順序",pos:"n."}, {en:"process",zh:"過程/流程",pos:"n."},
+            {en:"product",zh:"產品",pos:"n."}, {en:"protect",zh:"保護",pos:"v."}, {en:"purge",zh:"清除",pos:"v."}, {en:"push",zh:"推進",pos:"v."}, {en:"quality",zh:"品質",pos:"n."}, {en:"quantity",zh:"數量",pos:"n."}, {en:"rate",zh:"比率",pos:"n."}, {en:"re-certify",zh:"重新認證",pos:"v."}, {en:"recipe",zh:"食譜/處方程式",pos:"n."}, {en:"record",zh:"記錄",pos:"n."}, {en:"recover",zh:"復機",pos:"v."}, {en:"release",zh:"釋放",pos:"v."}, {en:"remark",zh:"註記",pos:"n."}, {en:"remind",zh:"提醒",pos:"v."}, {en:"remove",zh:"移開",pos:"v."}, {en:"repair",zh:"修理",pos:"v."}, {en:"report",zh:"報告",pos:"n."}, {en:"reset",zh:"重設",pos:"v."}, {en:"rework",zh:"重做",pos:"v."}, {en:"route",zh:"路線",pos:"n."},
+            {en:"rule",zh:"規則",pos:"n."}, {en:"run",zh:"運轉/跑",pos:"v."}, {en:"run-card",zh:"流程卡",pos:"n."}, {en:"S.O.P",zh:"標準作業程序",pos:"n."}, {en:"safe",zh:"安全的",pos:"a."}, {en:"same",zh:"相同的",pos:"a."}, {en:"save",zh:"儲存",pos:"v."}, {en:"scrap",zh:"報廢",pos:"n."}, {en:"scratch",zh:"刮傷",pos:"v."}, {en:"screen",zh:"螢幕",pos:"n."}, {en:"select",zh:"選擇",pos:"v."}, {en:"semiconductor",zh:"半導體",pos:"n."}, {en:"service",zh:"服務",pos:"n."}, {en:"sheet",zh:"表單",pos:"n."}, {en:"shift",zh:"班次",pos:"n."}, {en:"show",zh:"顯示",pos:"v."}, {en:"shuttle",zh:"接駁車",pos:"n."}, {en:"skip",zh:"跳過",pos:"v."}, {en:"sorter",zh:"排序機",pos:"n."}, {en:"source",zh:"來源",pos:"n."},
+            {en:"Spec.",zh:"規格",pos:"n."}, {en:"speed",zh:"速度",pos:"n."}, {en:"split",zh:"分帳/分批",pos:"n."}, {en:"stage",zh:"站別/階段",pos:"n."}, {en:"standard",zh:"標準",pos:"n."}, {en:"standby",zh:"等待",pos:"n."}, {en:"start",zh:"啟動",pos:"n."}, {en:"station",zh:"站",pos:"n."}, {en:"status",zh:"狀況",pos:"n."}, {en:"step",zh:"步驟",pos:"n."}, {en:"stocker",zh:"儲存櫃",pos:"n."}, {en:"success",zh:"成功",pos:"n."}, {en:"super",zh:"超級的",pos:"a."}, {en:"super hot run",zh:"超級急件",pos:"n."}, {en:"supervisor",zh:"監督者",pos:"n."}, {en:"support",zh:"支援",pos:"n."}, {en:"switch",zh:"開關",pos:"n."}, {en:"system",zh:"系統",pos:"n."}, {en:"tag",zh:"標籤",pos:"n."}, {en:"take leave",zh:"請假",pos:"ph."},
+            {en:"tape",zh:"膠帶",pos:"n."}, {en:"target",zh:"目標",pos:"n."}, {en:"technician",zh:"技術員",pos:"n."}, {en:"telephone",zh:"電話",pos:"n."}, {en:"temperature",zh:"溫度",pos:"n."}, {en:"thickness",zh:"厚度",pos:"n."}, {en:"thin film",zh:"薄膜製程",pos:"n."}, {en:"time",zh:"時間",pos:"n."}, {en:"title",zh:"標題",pos:"n."}, {en:"top",zh:"頂端",pos:"n."}, {en:"track",zh:"追蹤",pos:"v."}, {en:"training",zh:"訓練",pos:"n."}, {en:"trend",zh:"趨勢",pos:"n."}, {en:"tune",zh:"調整",pos:"v."}, {en:"turn rate",zh:"週轉率",pos:"n."}, {en:"unload",zh:"下貨/卸載",pos:"v."}, {en:"use",zh:"使用",pos:"v."}, {en:"username",zh:"使用者名稱",pos:"n."}, {en:"vendor",zh:"廠商",pos:"n."}, {en:"view",zh:"查看",pos:"v."},
+            {en:"wafer",zh:"晶圓",pos:"n."}, {en:"waiting",zh:"等待",pos:"n."}, {en:"warning",zh:"警告",pos:"n."}, {en:"weekly",zh:"每週地",pos:"adv."}, {en:"wet",zh:"濕的",pos:"a."}, {en:"window",zh:"視窗",pos:"n."}, {en:"yield",zh:"良率",pos:"n."}, {en:"zero",zh:"零",pos:"n."}
+        ];
+
+        // 邏輯保持原樣，沒有改動任何功能...
+        let quizPool = [], quizIdx = 0, quizScore = 0, isWaitingForNext = false, quizMode = 'choice';
+        function speak(text) { if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); const msg = new SpeechSynthesisUtterance(text); msg.lang = 'en-US'; msg.rate = 0.9; window.speechSynthesis.speak(msg); } }
+        function vibrate(ms = 35) { if (window.navigator && window.navigator.vibrate) window.navigator.vibrate(ms); }
+        function showPage(id) { document.querySelectorAll('.page').forEach(p => p.classList.remove('active')); document.getElementById(id).classList.add('active'); window.scrollTo(0,0); }
+        function startQuiz(mode) { quizMode = mode; let basePool = mode === 'input' ? vocabList.filter(v => !v.en.includes(' ')) : vocabList; quizPool = [...basePool].sort(() => 0.5 - Math.random()).slice(0, 25); quizIdx = 0; quizScore = 0; loadQuiz(); showPage('page-quiz'); }
+        function loadQuiz() {
+            const q = quizPool[quizIdx];
+            document.getElementById('quiz-feedback').innerText = '';
+            isWaitingForNext = false;
+            q.type = Math.floor(Math.random() * 2);
+            document.getElementById('qz-q-text').innerText = q.type === 0 ? q.en : q.zh;
+            document.getElementById('qz-pos').innerText = q.pos;
+            document.getElementById('quiz-progress').innerText = `第 ${quizIdx + 1} / 25 題 (${quizMode === 'choice' ? '選擇' : '填答'})`;
+            const audioBtn = document.getElementById('qz-audio-btn');
+            if (q.type === 0) { audioBtn.style.display = 'block'; audioBtn.onclick = (e) => { e.stopPropagation(); speak(q.en); }; } else { audioBtn.style.display = 'none'; }
+            const area = document.getElementById('quiz-content-area');
+            area.innerHTML = '';
+            if (quizMode === 'choice') renderChoiceMode(q, area);
+            else renderInputMode(q, area);
+        }
+        function renderChoiceMode(q, area) {
+            let correctAns = q.type === 0 ? q.zh : q.en;
+            let optsData = [{ text: correctAns, trans: q.type === 0 ? q.en : q.zh }];
+            let dists = vocabList.filter(v => v.en !== q.en).sort(() => 0.5 - Math.random()).slice(0, 3);
+            dists.forEach(d => optsData.push({ text: q.type === 0 ? d.zh : d.en, trans: q.type === 0 ? d.en : d.zh }));
+            optsData.sort(() => 0.5 - Math.random());
+            optsData.forEach(opt => {
+                const b = document.createElement('div'); 
+                b.className = 'opt-btn'; 
+                b.innerHTML = `<span>${opt.text}</span><span class="opt-trans" style="display:none">(${opt.trans})</span>`;
+                b.onclick = (e) => { e.stopPropagation(); handleChoiceAnswer(b, opt.text, correctAns, q); };
+                area.appendChild(b);
+            });
+        }
+        function renderInputMode(q, area) {
+            let correctAns = q.type === 0 ? q.zh : q.en;
+            const input = document.createElement('input');
+            input.type = 'text'; input.className = 'input-box';
+            input.placeholder = q.type === 0 ? "輸入中文解釋" : "輸入英文單字";
+            input.id = "quiz-input-field";
+            const submitBtn = document.createElement('div');
+            submitBtn.className = 'btn'; submitBtn.innerText = "提交回答";
+            submitBtn.onclick = (e) => { e.stopPropagation(); handleInputAnswer(input.value.trim(), correctAns, q); };
+            area.appendChild(input); area.appendChild(submitBtn);
+            setTimeout(() => input.focus(), 300);
+            input.addEventListener('keypress', (e) => { if(e.key === 'Enter') submitBtn.click(); });
+        }
+        function handleChoiceAnswer(btn, selected, correct, originalObj) {
+            if (isWaitingForNext) return;
+            isWaitingForNext = true;
+            document.querySelectorAll('.opt-trans').forEach(el => el.style.display = 'block');
+            if (selected === correct) { vibrate(40); btn.classList.add('correct'); quizScore += 4; } else { vibrate([40, 60, 40]); btn.classList.add('wrong'); document.querySelectorAll('.opt-btn').forEach(b => { if(b.querySelector('span').innerText === correct) b.classList.add('correct'); }); saveError(originalObj); }
+            if(originalObj.type === 1 || selected !== correct) speak(originalObj.en);
+        }
+        function handleInputAnswer(selected, correct, originalObj) {
+            if (isWaitingForNext) return;
+            isWaitingForNext = true;
+            const feedback = document.getElementById('quiz-feedback');
+            const input = document.getElementById('quiz-input-field');
+            if (selected.toLowerCase() === correct.toLowerCase()) { vibrate(40); input.style.borderColor = "var(--correct-green)"; quizScore += 4; feedback.style.color = "var(--correct-green)"; feedback.innerText = "正確！點擊任意處繼續"; } else { vibrate([40, 60, 40]); input.style.borderColor = "var(--wrong-red)"; feedback.innerText = `錯誤！正確答案：${correct}`; saveError(originalObj); }
+            speak(originalObj.en);
+        }
+        function saveScore(score, mode) { let history = JSON.parse(localStorage.getItem('tsmc_history') || '[]'); const record = { date: new Date().toLocaleString('zh-TW', { month:'numeric', day:'numeric', hour:'numeric', minute:'numeric' }), score: score, mode: mode === 'choice'?'選擇':'填答' }; history.unshift(record); localStorage.setItem('tsmc_history', JSON.stringify(history.slice(0, 20))); }
+        function showHistory() { const list = document.getElementById('history-list'); const history = JSON.parse(localStorage.getItem('tsmc_history') || '[]'); list.innerHTML = history.length ? '' : '<p style="text-align:center">目前沒有紀錄</p>'; history.forEach(item => { const div = document.createElement('div'); div.className = 'history-item'; div.innerHTML = `<div><small>${item.date}</small><br><strong>${item.mode}模式</strong></div><div class="score-badge">${item.score}</div>`; list.appendChild(div); }); showPage('page-history'); }
+        function clearHistory() { if(confirm('確定清空？')) { localStorage.removeItem('tsmc_history'); showHistory(); } }
+        function saveError(wordObj) { let errs = JSON.parse(localStorage.getItem('tsmc_errors') || '{}'); errs[wordObj.en] = (errs[wordObj.en] || 0) + 1; localStorage.setItem('tsmc_errors', JSON.stringify(errs)); }
+        function checkIfGoToNext() { if (!isWaitingForNext) return; if (quizIdx < 24) { quizIdx++; loadQuiz(); } else { saveScore(quizScore, quizMode); alert(`測驗完成！分數：${quizScore}`); showPage('page-menu'); } }
+        function confirmExitQuiz() { if(confirm('測驗尚未結束，確定離開？')) showPage('page-menu'); }
+        function initPracticeGroups() { const list = document.getElementById('group-list'); list.innerHTML = ''; for (let i = 0; i < vocabList.length; i += 20) { const group = vocabList.slice(i, i + 20); const b = document.createElement('div'); b.className = 'btn'; b.innerText = `單字 ${i+1} ~ ${Math.min(i+20, vocabList.length)}`; b.onclick = () => { startPractice(group); }; list.appendChild(b); } }
+        let currentPracticeList = [], practiceIdx = 0;
+        function startPractice(list) { currentPracticeList = list; practiceIdx = 0; updatePracticeCard(); showPage('page-flashcard'); }
+        function updatePracticeCard() { const w = currentPracticeList[practiceIdx]; document.getElementById('main-card').classList.remove('flipped'); document.getElementById('fc-en').innerText = w.en;  document.getElementById('fc-zh').innerText = w.zh; document.getElementById('fc-pos').innerText = w.pos; document.getElementById('practice-progress').innerText = `${practiceIdx + 1} / ${currentPracticeList.length}`; speak(w.en); }
+        function speakCurrentWord() { speak(currentPracticeList[practiceIdx].en); }
+        function flipCard() { document.getElementById('main-card').classList.toggle('flipped'); }
+        function nextCard() { if(practiceIdx < currentPracticeList.length-1) { practiceIdx++; updatePracticeCard(); } }
+        function prevCard() { if(practiceIdx > 0) { practiceIdx--; updatePracticeCard(); } }
+        function showReview() { const list = document.getElementById('review-list'); const errs = JSON.parse(localStorage.getItem('tsmc_errors') || '{}'); const keys = Object.keys(errs).sort((a,b) => errs[b] - errs[a]); list.innerHTML = keys.length ? '' : '<p style="text-align:center">目前沒有錯題</p>'; keys.forEach(k => { const w = vocabList.find(v => v.en === k); if(w){ const item = document.createElement('div'); item.className = 'word-list-item'; item.innerHTML = `<div><strong>${k}</strong> <small>(錯 ${errs[k]} 次)</small><br>${w.zh}</div><div onclick="speak('${k}')" style="font-size:1.2rem">🔊</div>`; list.appendChild(item); } }); showPage('page-review'); }
+        function showAllWords() { const list = document.getElementById('all-words-list'); list.innerHTML = ''; vocabList.forEach(w => { const item = document.createElement('div'); item.className = 'word-list-item'; item.innerHTML = `<div><strong>${w.en}</strong> [${w.pos}]<br>${w.zh}</div><div onclick="speak('${w.en}')" style="font-size:1.2rem">🔊</div>`; list.appendChild(item); }); showPage('page-all-words'); }
+        function filterWords() { const q = document.getElementById('search-input').value.toLowerCase(); document.querySelectorAll('#all-words-list .word-list-item').forEach(item => { item.style.display = item.innerText.toLowerCase().includes(q) ? 'flex' : 'none'; }); }
+        initPracticeGroups();
+    </script>
+</body>
+</html>
